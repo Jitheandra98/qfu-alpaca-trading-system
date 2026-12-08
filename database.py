@@ -1,156 +1,164 @@
 """
 QUANTUM FLOW ULTIMATE — DATABASE
-SQLite-based trade log and signal history.
+Trade log and signal history on SQLAlchemy Core: PostgreSQL in production, SQLite for local runs and tests.
+
+    DATABASE_URL=postgresql+psycopg://user:pass@host:5432/qfu   # PostgreSQL
+    (unset)                                                     # sqlite:///data/qfu_trades.db
+
+The public methods are the same as the original SQLite version, so server.py did not change.
 """
-import sqlite3
 import json
 import os
-from datetime import datetime
-from typing import List, Dict, Optional
+from datetime import datetime, timedelta, timezone
+from typing import List
+
+from sqlalchemy import (Column, DateTime, Float, ForeignKey, Integer, MetaData, String, Table, Text, case,
+                        create_engine, func, insert, select, update)
+
+metadata = MetaData()
+
+signals = Table(
+    "signals", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("timestamp", String(40), nullable=False),
+    Column("symbol", String(32), nullable=False, index=True),
+    Column("direction", Integer, nullable=False),
+    Column("entry_price", Float, nullable=False),
+    Column("grade", String(8)),
+    Column("hp", Integer),
+    Column("is_hp", Integer, index=True),
+    Column("setup_name", String(64)),
+    Column("zone_name", String(64)),
+    Column("zrs", Float),
+    Column("confluence_tag", String(64)),
+    Column("tp1", Float), Column("tp2", Float), Column("tp3", Float), Column("sl", Float),
+    Column("atr", Float),
+    Column("outcome", String(16), server_default="pending", index=True),
+    Column("exit_price", Float),
+    Column("exit_time", DateTime(timezone=True)),
+    Column("pnl_r", Float),
+    Column("created_at", DateTime(timezone=True), server_default=func.now(), index=True),
+)
+
+trades = Table(
+    "trades", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("signal_id", Integer, ForeignKey("signals.id")),
+    Column("symbol", String(32), nullable=False),
+    Column("direction", Integer, nullable=False),
+    Column("entry_price", Float, nullable=False),
+    Column("exit_price", Float),
+    Column("quantity", Float),
+    Column("pnl", Float),
+    Column("status", String(16), server_default="open"),
+    Column("broker_order_id", String(64)),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+    Column("closed_at", DateTime(timezone=True)),
+)
+
+ml_training_log = Table(
+    "ml_training_log", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("timestamp", DateTime(timezone=True), server_default=func.now()),
+    Column("samples", Integer),
+    Column("cv_accuracy", Float),
+    Column("top_features", Text),
+    Column("status", String(32)),
+)
+
+daily_stats = Table(
+    "daily_stats", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("date", String(10), unique=True, nullable=False),
+    Column("total_signals", Integer, server_default="0"),
+    Column("hp_signals", Integer, server_default="0"),
+    Column("wins", Integer, server_default="0"),
+    Column("losses", Integer, server_default="0"),
+    Column("total_pnl_r", Float, server_default="0"),
+    Column("best_trade_r", Float, server_default="0"),
+    Column("worst_trade_r", Float, server_default="0"),
+)
+
+
+def default_url(db_path: str = "data/qfu_trades.db") -> str:
+    url = os.environ.get("DATABASE_URL")
+    if url:
+        return url
+    os.makedirs(os.path.dirname(db_path) or "data", exist_ok=True)
+    return f"sqlite:///{db_path}"
 
 
 class Database:
-    def __init__(self, db_path: str = "data/qfu_trades.db"):
-        os.makedirs(os.path.dirname(db_path) if os.path.dirname(db_path) else "data", exist_ok=True)
-        self.conn = sqlite3.connect(db_path, check_same_thread=False)
-        self.conn.row_factory = sqlite3.Row
-        self._create_tables()
+    def __init__(self, db_path: str = "data/qfu_trades.db", url: str = None):
+        self.url = url or default_url(db_path)
+        self.engine = create_engine(self.url, pool_pre_ping=True, future=True)
+        metadata.create_all(self.engine)
 
-    def _create_tables(self):
-        self.conn.executescript("""
-            CREATE TABLE IF NOT EXISTS signals (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                timestamp TEXT NOT NULL,
-                symbol TEXT NOT NULL,
-                direction INTEGER NOT NULL,
-                entry_price REAL NOT NULL,
-                grade TEXT,
-                hp INTEGER,
-                is_hp INTEGER,
-                setup_name TEXT,
-                zone_name TEXT,
-                zrs REAL,
-                confluence_tag TEXT,
-                tp1 REAL, tp2 REAL, tp3 REAL, sl REAL,
-                atr REAL,
-                outcome TEXT DEFAULT 'pending',
-                exit_price REAL,
-                exit_time TEXT,
-                pnl_r REAL,
-                created_at TEXT DEFAULT (datetime('now'))
-            );
-
-            CREATE TABLE IF NOT EXISTS trades (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                signal_id INTEGER REFERENCES signals(id),
-                symbol TEXT NOT NULL,
-                direction INTEGER NOT NULL,
-                entry_price REAL NOT NULL,
-                exit_price REAL,
-                quantity REAL,
-                pnl REAL,
-                status TEXT DEFAULT 'open',
-                broker_order_id TEXT,
-                created_at TEXT DEFAULT (datetime('now')),
-                closed_at TEXT
-            );
-
-            CREATE TABLE IF NOT EXISTS ml_training_log (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                timestamp TEXT DEFAULT (datetime('now')),
-                samples INTEGER,
-                cv_accuracy REAL,
-                top_features TEXT,
-                status TEXT
-            );
-
-            CREATE TABLE IF NOT EXISTS daily_stats (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                date TEXT UNIQUE NOT NULL,
-                total_signals INTEGER DEFAULT 0,
-                hp_signals INTEGER DEFAULT 0,
-                wins INTEGER DEFAULT 0,
-                losses INTEGER DEFAULT 0,
-                total_pnl_r REAL DEFAULT 0,
-                best_trade_r REAL DEFAULT 0,
-                worst_trade_r REAL DEFAULT 0
-            );
-        """)
-        self.conn.commit()
+    @property
+    def dialect(self) -> str:
+        return self.engine.dialect.name
 
     def log_signal(self, symbol: str, signal_dict: dict) -> int:
-        cur = self.conn.execute("""
-            INSERT INTO signals (timestamp, symbol, direction, entry_price, grade, hp, is_hp,
-                setup_name, zone_name, zrs, confluence_tag, tp1, tp2, tp3, sl, atr)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            signal_dict.get("timestamp", datetime.now().isoformat()),
-            symbol,
-            signal_dict["direction"],
-            signal_dict["entry_price"],
-            signal_dict.get("grade", ""),
-            signal_dict.get("hp", 0),
-            1 if signal_dict.get("is_hp") else 0,
-            signal_dict.get("setup_name", ""),
-            signal_dict.get("zone_name", ""),
-            signal_dict.get("zrs", 0),
-            signal_dict.get("confluence_tag", ""),
-            signal_dict.get("tp1", 0),
-            signal_dict.get("tp2", 0),
-            signal_dict.get("tp3", 0),
-            signal_dict.get("sl", 0),
-            signal_dict.get("atr", 0),
-        ))
-        self.conn.commit()
-        return cur.lastrowid
+        row = {
+            "timestamp": signal_dict.get("timestamp", datetime.now().isoformat()),
+            "symbol": symbol,
+            "direction": signal_dict["direction"],
+            "entry_price": signal_dict["entry_price"],
+            "grade": signal_dict.get("grade", ""),
+            "hp": signal_dict.get("hp", 0),
+            "is_hp": 1 if signal_dict.get("is_hp") else 0,
+            "setup_name": signal_dict.get("setup_name", ""),
+            "zone_name": signal_dict.get("zone_name", ""),
+            "zrs": signal_dict.get("zrs", 0),
+            "confluence_tag": signal_dict.get("confluence_tag", ""),
+            "tp1": signal_dict.get("tp1", 0), "tp2": signal_dict.get("tp2", 0),
+            "tp3": signal_dict.get("tp3", 0), "sl": signal_dict.get("sl", 0),
+            "atr": signal_dict.get("atr", 0),
+        }
+        with self.engine.begin() as c:
+            return c.execute(insert(signals).values(**row).returning(signals.c.id)).scalar_one()
 
     def update_signal_outcome(self, signal_id: int, outcome: str, exit_price: float, pnl_r: float):
-        self.conn.execute("""
-            UPDATE signals SET outcome=?, exit_price=?, exit_time=datetime('now'), pnl_r=?
-            WHERE id=?
-        """, (outcome, exit_price, pnl_r, signal_id))
-        self.conn.commit()
+        with self.engine.begin() as c:
+            c.execute(update(signals).where(signals.c.id == signal_id).values(
+                outcome=outcome, exit_price=exit_price, exit_time=datetime.now(timezone.utc), pnl_r=pnl_r))
 
     def get_signals(self, limit: int = 100, hp_only: bool = False) -> List[dict]:
-        q = "SELECT * FROM signals"
+        q = select(signals)
         if hp_only:
-            q += " WHERE is_hp=1"
-        q += " ORDER BY id DESC LIMIT ?"
-        rows = self.conn.execute(q, (limit,)).fetchall()
-        return [dict(r) for r in rows]
+            q = q.where(signals.c.is_hp == 1)
+        q = q.order_by(signals.c.id.desc()).limit(limit)
+        with self.engine.connect() as c:
+            return [dict(r._mapping) for r in c.execute(q)]
 
     def get_performance(self, days: int = 30) -> dict:
-        rows = self.conn.execute("""
-            SELECT outcome, COUNT(*) as cnt, SUM(pnl_r) as total_r,
-                   AVG(CASE WHEN pnl_r > 0 THEN pnl_r END) as avg_win,
-                   AVG(CASE WHEN pnl_r < 0 THEN pnl_r END) as avg_loss
-            FROM signals
-            WHERE outcome != 'pending'
-              AND created_at >= datetime('now', ?)
-            GROUP BY outcome
-        """, (f"-{days} days",)).fetchall()
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        q = (select(signals.c.outcome, func.count().label("cnt"), func.sum(signals.c.pnl_r).label("total_r"),
+                    func.avg(case((signals.c.pnl_r > 0, signals.c.pnl_r))).label("avg_win"),
+                    func.avg(case((signals.c.pnl_r < 0, signals.c.pnl_r))).label("avg_loss"))
+             .where(signals.c.outcome != "pending", signals.c.created_at >= since)
+             .group_by(signals.c.outcome))
         result = {"wins": 0, "losses": 0, "total_r": 0, "avg_win": 0, "avg_loss": 0}
-        for r in rows:
-            d = dict(r)
-            if d["outcome"] == "win":
-                result["wins"] = d["cnt"]
-                result["avg_win"] = d["avg_win"] or 0
-            elif d["outcome"] == "loss":
-                result["losses"] = d["cnt"]
-                result["avg_loss"] = d["avg_loss"] or 0
-            result["total_r"] += d["total_r"] or 0
+        with self.engine.connect() as c:
+            for r in c.execute(q):
+                d = dict(r._mapping)
+                if d["outcome"] == "win":
+                    result["wins"] = d["cnt"]
+                    result["avg_win"] = float(d["avg_win"] or 0)
+                elif d["outcome"] == "loss":
+                    result["losses"] = d["cnt"]
+                    result["avg_loss"] = float(d["avg_loss"] or 0)
+                result["total_r"] += float(d["total_r"] or 0)
         total = result["wins"] + result["losses"]
         result["win_rate"] = round(result["wins"] / max(total, 1) * 100, 1)
         result["total_trades"] = total
         return result
 
     def log_ml_training(self, result: dict):
-        self.conn.execute("""
-            INSERT INTO ml_training_log (samples, cv_accuracy, top_features, status)
-            VALUES (?, ?, ?, ?)
-        """, (result.get("samples", 0), result.get("cv_accuracy", 0),
-              json.dumps(result.get("top_features", [])), result.get("status", "")))
-        self.conn.commit()
+        with self.engine.begin() as c:
+            c.execute(insert(ml_training_log).values(
+                samples=result.get("samples", 0), cv_accuracy=result.get("cv_accuracy", 0),
+                top_features=json.dumps(result.get("top_features", [])), status=result.get("status", "")))
 
     def close(self):
-        self.conn.close()
+        self.engine.dispose()

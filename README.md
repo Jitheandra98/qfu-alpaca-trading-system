@@ -131,6 +131,17 @@ When you're ready to trade with real funds:
 **Paper trading first. Always.**
 
 
+## Trade journal on PostgreSQL
+
+`database.py` uses SQLAlchemy Core, so the same code runs on **PostgreSQL** in production and SQLite locally:
+
+```bash
+export DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/qfu    # unset → sqlite:///data/qfu_trades.db
+pytest -q tests                                                        # SQLite; add TEST_DATABASE_URL for PostgreSQL
+```
+GitHub Actions starts a real PostgreSQL 16 server and runs the journal tests against both databases, and fails the
+build if anything that looks like an Alpaca key is committed (keys load only from environment variables).
+
 ## About
 
 Built by Jitheandra Subramaniam with AI coding agents, directed and reviewed by me. Part of my portfolio: [github.com/Jitheandra98](https://github.com/Jitheandra98).
