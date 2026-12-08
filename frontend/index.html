@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Flow Ultimate v16.1 — Alpaca Live</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e17;--card:#111827;--card2:#0f1629;--border:#1e293b;--green:#00e676;--red:#ff1744;--blue:#2979ff;--amber:#ffab00;--purple:#d500f9;--cyan:#00e5ff;--gold:#ffd700;--text:#e2e8f0;--dim:#94a3b8;--muted:#64748b}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(17,24,39,.95);flex-wrap:wrap;gap:8px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff}
+.logo h1{font-size:15px;font-weight:700}
+.logo small{font-size:10px;color:var(--muted)}
+.header-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.live{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--green)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+.badge-red{background:rgba(255,23,68,.1);color:var(--red);border:1px solid rgba(255,23,68,.2)}
+.badge-amber{background:rgba(255,171,0,.1);color:var(--amber);border:1px solid rgba(255,171,0,.2)}
+.badge-cyan{background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid rgba(0,229,255,.2)}
+.badge-purple{background:rgba(213,0,249,.1);color:var(--purple);border:1px solid rgba(213,0,249,.2)}
+.badge-gold{background:rgba(255,215,0,.1);color:var(--gold);border:1px solid rgba(255,215,0,.3)}
+.stats{padding:8px 16px;border-bottom:1px solid var(--border);display:flex;gap:20px;flex-wrap:wrap;background:rgba(15,22,41,.6)}
+.stat{flex:1;min-width:110px}
+.stat-label{font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px}
+.stat-value{font-size:19px;font-weight:700;font-family:'SF Mono','Monaco',monospace}
+.grid{padding:12px;display:grid;grid-template-columns:1fr 340px;gap:12px}
+@media(max-width:950px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.card-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+.card-body{padding:12px 14px}
+.signal-item{padding:8px 10px;border-radius:6px;margin-bottom:6px;cursor:pointer;transition:all .15s}
+.signal-item:hover{transform:translateX(-2px)}
+.signal-buy{background:rgba(0,230,118,.06);border:1px solid rgba(0,230,118,.15)}
+.signal-sell{background:rgba(255,23,68,.06);border:1px solid rgba(255,23,68,.15)}
+.signal-header{display:flex;justify-content:space-between;align-items:center}
+.signal-name{font-size:12px;font-weight:600}
+.signal-time{font-size:10px;color:var(--muted)}
+.signal-meta{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--muted)}
+.model-item{padding:8px 10px;border-radius:6px;background:var(--card2);border:1px solid var(--border);margin-bottom:6px}
+.model-name{font-size:12px;font-weight:600;margin-bottom:4px}
+.model-stats{display:flex;gap:12px;font-size:10px;color:var(--muted);flex-wrap:wrap}
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.health-item{display:flex;justify-content:space-between;padding:5px 8px;border-radius:4px;font-size:11px;background:var(--card2)}
+.health-label{color:var(--muted)}
+.health-val{font-family:monospace;font-weight:600}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--card);border-radius:8px;border:1px solid var(--border)}
+.tab{flex:1;padding:7px;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;text-transform:uppercase;background:transparent;color:var(--muted);transition:all .2s}
+.tab.active{background:var(--blue);color:#fff}
+input,select,button{font-family:inherit}
+.input-field{width:100%;padding:7px 10px;background:var(--card2);border:1px solid var(--border);border-radius:4px;color:var(--text);margin-top:4px;font-size:12px}
+.input-field:focus{outline:none;border-color:var(--blue)}
+.btn{padding:9px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;transition:all .15s;width:100%}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-purple{background:var(--purple);color:#fff}
+.btn-green{background:var(--green);color:#000}
+.btn-red{background:var(--red);color:#fff}
+.btn-amber{background:var(--amber);color:#000}
+.setup-row{display:flex;justify-content:space-between;padding:5px 0;font-size:11px;border-bottom:1px solid rgba(255,255,255,.04)}
+.setup-name{color:var(--dim)}
+.setup-wr{font-family:monospace;font-weight:600}
+#connection-status{font-size:10px;padding:2px 6px;border-radius:3px}
+.connected{background:rgba(0,230,118,.15);color:var(--green)}
+.disconnected{background:rgba(255,23,68,.15);color:var(--red)}
+.position-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:6px;background:var(--card2);margin-bottom:4px;font-size:11px}
+.pos-sym{font-weight:600;font-family:monospace}
+.pos-qty{color:var(--muted);font-size:10px}
+.pos-pnl{font-family:monospace;font-weight:600}
+.auto-toggle{display:flex;align-items:center;gap:8px;padding:10px;border-radius:6px;background:var(--card2);margin-bottom:10px}
+.switch{position:relative;width:40px;height:20px;background:var(--border);border-radius:10px;cursor:pointer;transition:.2s}
+.switch.on{background:var(--green)}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s}
+.switch.on::after{left:22px}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo">
+        <div class="logo-icon">Q</div>
+        <div>
+            <h1>Quantum Flow Terminal</h1>
+            <small id="sym-info">Loading…</small>
+        </div>
+    </div>
+    <div class="header-right">
+        <div class="live"><div class="live-dot"></div>LIVE</div>
+        <span id="broker-badge" class="badge badge-amber">ALPACA</span>
+        <span id="auto-badge" class="badge badge-red">AUTO OFF</span>
+        <span id="connection-status" class="disconnected">Disconnected</span>
+        <span id="clock" style="font-size:11px;color:var(--muted);font-family:monospace"></span>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat"><div class="stat-label">Price</div><div class="stat-value" id="s-price" style="color:var(--cyan)">—</div></div>
+    <div class="stat"><div class="stat-label">Buying Power</div><div class="stat-value" id="s-bp" style="color:var(--green)">—</div></div>
+    <div class="stat"><div class="stat-label">Win Rate</div><div class="stat-value" id="s-wr" style="color:var(--blue)">—</div></div>
+    <div class="stat"><div class="stat-label">Expectancy</div><div class="stat-value" id="s-exp" style="color:var(--purple)">—</div></div>
+    <div class="stat"><div class="stat-label">Signals</div><div class="stat-value" id="s-sigs" style="color:var(--amber)">—</div></div>
+    <div class="stat"><div class="stat-label">Streak</div><div class="stat-value" id="s-streak" style="color:var(--green)">—</div></div>
+</div>
+
+<div class="grid">
+    <div style="display:flex;flex-direction:column;gap:12px">
+        <!-- Chart -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title" id="chart-title">Chart</span>
+                <span class="badge badge-cyan" id="trend-badge">—</span>
+            </div>
+            <div class="card-body">
+                <canvas id="chart-canvas" width="800" height="280" style="width:100%;height:280px"></canvas>
+            </div>
+        </div>
+
+        <!-- Positions -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Open Positions</span>
+                <span class="badge badge-green" id="pos-count">0</span>
+            </div>
+            <div class="card-body" id="positions-list">
+                <div style="color:var(--muted);font-size:11px;text-align:center;padding:14px">No open positions</div>
+            </div>
+        </div>
+
+        <!-- Setup Performance -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Setup Performance</span>
+            </div>
+            <div class="card-body" id="setup-stats"></div>
+        </div>
+
+        <!-- Engine State -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Engine State</span>
+            </div>
+            <div class="card-body">
+                <div class="health-grid" id="engine-state"></div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('signals',this)">Signals</button>
+            <button class="tab" onclick="showTab('ml',this)">AI/ML</button>
+            <button class="tab" onclick="showTab('trade',this)">Trade</button>
+            <button class="tab" onclick="showTab('config',this)">Config</button>
+        </div>
+
+        <!-- Signals -->
+        <div id="panel-signals" class="card">
+            <div class="card-header">
+                <span class="card-title">AI Pattern Signals</span>
+                <span class="badge badge-purple">LIVE</span>
+            </div>
+            <div class="card-body" id="signal-feed" style="max-height:500px;overflow-y:auto">
+                <div style="color:var(--muted);font-size:11px;text-align:center;padding:14px">Waiting for signals…</div>
+            </div>
+        </div>
+
+        <!-- ML -->
+        <div id="panel-ml" class="card" style="display:none">
+            <div class="card-header">
+                <span class="card-title">ML Prediction</span>
+                <span class="badge badge-cyan" id="ml-status">—</span>
+            </div>
+            <div class="card-body" id="ml-info">
+                <div style="color:var(--muted);font-size:11px">ML model loading…</div>
+            </div>
+        </div>
+
+        <!-- Trade -->
+        <div id="panel-trade" class="card" style="display:none">
+            <div class="card-header">
+                <span class="card-title">Manual Trade</span>
+            </div>
+            <div class="card-body">
+                <div class="auto-toggle">
+                    <div style="flex:1">
+                        <div style="font-size:12px;font-weight:600">Auto-Execute HP Signals</div>
+                        <div style="font-size:10px;color:var(--muted)">Auto-place bracket orders on star signals</div>
+                    </div>
+                    <div class="switch" id="auto-switch" onclick="toggleAuto()"></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                    <label style="font-size:11px;color:var(--muted)">Symbol
+                        <input id="ord-sym" class="input-field" value="BTC/USD">
+                    </label>
+                    <label style="font-size:11px;color:var(--muted)">Quantity
+                        <input id="ord-qty" type="number" step="0.001" class="input-field" value="0.01">
+                    </label>
+                    <div style="display:flex;gap:6px">
+                        <button class="btn btn-green" onclick="placeOrder('buy')">BUY</button>
+                        <button class="btn btn-red" onclick="placeOrder('sell')">SELL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Config -->
+        <div id="panel-config" class="card" style="display:none">
+            <div class="card-header">
+                <span class="card-title">Configuration</span>
+            </div>
+            <div class="card-body">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                    <label style="font-size:11px;color:var(--muted)">Symbol
+                        <select id="cfg-symbol" class="input-field">
+                            <optgroup label="Crypto (real-time, free)">
+                                <option value="BTC/USD">BTC/USD</option>
+                                <option value="ETH/USD">ETH/USD</option>
+                                <option value="SOL/USD">SOL/USD</option>
+                                <option value="DOGE/USD">DOGE/USD</option>
+                                <option value="AVAX/USD">AVAX/USD</option>
+                                <option value="LTC/USD">LTC/USD</option>
+                            </optgroup>
+                            <optgroup label="Stocks (15-min delayed)">
+                                <option value="SPY">SPY</option>
+                                <option value="QQQ">QQQ</option>
+                                <option value="AAPL">AAPL</option>
+                                <option value="TSLA">TSLA</option>
+                                <option value="NVDA">NVDA</option>
+                                <option value="MSFT">MSFT</option>
+                            </optgroup>
+                        </select>
+                    </label>
+                    <label style="font-size:11px;color:var(--muted)">Timeframe
+                        <select id="cfg-tf" class="input-field">
+                            <option value="1m">1 min</option>
+                            <option value="5m" selected>5 min</option>
+                            <option value="15m">15 min</option>
+                            <option value="1h">1 hour</option>
+                        </select>
+                    </label>
+                    <label style="font-size:11px;color:var(--muted)">ZRS Threshold
+                        <input id="cfg-zrs" type="number" class="input-field" value="4" min="1" max="10">
+                    </label>
+                    <button class="btn btn-blue" onclick="applyConfig()">Apply & Reload</button>
+                    <button class="btn btn-purple" onclick="retrainML()">Retrain ML Model</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Health -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">System Health</span>
+                <span class="badge badge-green" id="health-status">—</span>
+            </div>
+            <div class="card-body">
+                <div class="health-grid" id="health-grid"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = window.location.origin;
+const WS_URL = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
+let ws = null;
+let signals = [];
+let candles = [];
+let autoTradeEnabled = false;
+
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+
+function showTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('[id^="panel-"]').forEach(p => p.style.display = 'none');
+    btn.classList.add('active');
+    document.getElementById('panel-' + name).style.display = 'block';
+}
+
+function connectWS() {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => { document.getElementById('connection-status').className = 'connected'; document.getElementById('connection-status').textContent = 'Connected'; };
+    ws.onclose = () => { document.getElementById('connection-status').className = 'disconnected'; document.getElementById('connection-status').textContent = 'Disconnected'; setTimeout(connectWS, 3000); };
+    ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'state') updateState(msg.data);
+        if (msg.type === 'signal') { addSignal(msg.data); loadCandles(); }
+        if (msg.type === 'execution') showToast('Order: ' + msg.data.status);
+    };
+    ws.onerror = () => ws.close();
+}
+
+function showToast(text) {
+    const t = document.createElement('div');
+    t.style.cssText = 'position:fixed;top:80px;right:20px;background:var(--card);border:1px solid var(--green);color:var(--green);padding:12px 20px;border-radius:6px;z-index:9999;animation:slideIn .3s';
+    t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+}
+
+function updateState(s) {
+    if (!s) return;
+    document.getElementById('s-price').textContent = '$' + (s.price || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('s-wr').textContent = (s.win_rate || 0) + '%';
+    document.getElementById('s-exp').textContent = (s.expectancy || 0).toFixed(2) + 'R';
+    document.getElementById('s-sigs').textContent = s.total_signals || 0;
+    document.getElementById('s-streak').textContent = s.streak_pause ? '⛔PAUSE' : (s.consec_losses || 0) + 'L';
+    document.getElementById('s-streak').style.color = s.streak_pause ? 'var(--red)' : (s.consec_losses||0) >= 2 ? 'var(--amber)' : 'var(--green)';
+    document.getElementById('trend-badge').textContent = 'SW:' + (s.swing_trend || '—') + ' INT:' + (s.int_trend || '—');
+    document.getElementById('sym-info').textContent = (s.symbol || '') + ' · ' + (s.timeframe || '');
+
+    // Account
+    if (s.account && s.account.connected) {
+        document.getElementById('s-bp').textContent = '$' + (s.account.buying_power || 0).toLocaleString(undefined, {maximumFractionDigits: 0});
+        document.getElementById('broker-badge').textContent = s.account.paper ? 'PAPER OK' : 'LIVE!';
+        document.getElementById('broker-badge').className = 'badge ' + (s.account.paper ? 'badge-green' : 'badge-red');
+    } else {
+        document.getElementById('s-bp').textContent = 'N/A';
+        document.getElementById('broker-badge').textContent = 'DISCONNECTED';
+        document.getElementById('broker-badge').className = 'badge badge-red';
+    }
+
+    // Auto-trade
+    autoTradeEnabled = s.auto_trade || false;
+    document.getElementById('auto-badge').textContent = autoTradeEnabled ? 'AUTO ON' : 'AUTO OFF';
+    document.getElementById('auto-badge').className = 'badge ' + (autoTradeEnabled ? 'badge-green' : 'badge-red');
+    const sw = document.getElementById('auto-switch');
+    if (sw) sw.classList.toggle('on', autoTradeEnabled);
+
+    // Positions
+    const positions = s.positions || [];
+    document.getElementById('pos-count').textContent = positions.length + ' OPEN';
+    if (positions.length === 0) {
+        document.getElementById('positions-list').innerHTML = '<div style="color:var(--muted);font-size:11px;text-align:center;padding:14px">No open positions</div>';
+    } else {
+        document.getElementById('positions-list').innerHTML = positions.map(p => `
+            <div class="position-row">
+                <div>
+                    <div class="pos-sym">${p.symbol}</div>
+                    <div class="pos-qty">${p.qty} @ $${p.avg_price.toFixed(2)}</div>
+                </div>
+                <div style="text-align:right">
+                    <div class="pos-pnl" style="color:${p.pnl >= 0 ? 'var(--green)' : 'var(--red)'}">${p.pnl >= 0 ? '+' : ''}$${p.pnl.toFixed(2)}</div>
+                    <div style="font-size:10px;color:var(--muted)">${p.pnl_pct.toFixed(2)}%</div>
+                </div>
+                <button class="btn btn-red" style="width:auto;padding:4px 10px;font-size:10px" onclick="closePosition('${p.symbol}')">CLOSE</button>
+            </div>
+        `).join('');
+    }
+
+    // Engine state
+    document.getElementById('engine-state').innerHTML = [
+        ['OBs Active', s.active_obs || 0],
+        ['FVGs Active', s.active_fvgs || 0],
+        ['Liq Pools', s.active_liq_pools || 0],
+        ['Consec Losses', s.consec_losses || 0],
+    ].map(([k, v]) => `<div class="health-item"><span class="health-label">${k}</span><span class="health-val">${v}</span></div>`).join('');
+
+    // Setup stats
+    if (s.setup_stats) {
+        document.getElementById('setup-stats').innerHTML = Object.entries(s.setup_stats).map(([k, v]) => {
+            const wr = v.total > 0 ? Math.round(v.wins / v.total * 100) : 0;
+            const col = wr >= 60 ? 'var(--green)' : wr >= 45 ? 'var(--amber)' : 'var(--red)';
+            return `<div class="setup-row"><span class="setup-name">${k}</span><span class="setup-wr" style="color:${col}">${v.total > 0 ? wr + '% (' + v.wins + '/' + v.total + ')' : '—'}</span></div>`;
+        }).join('');
+    }
+
+    // ML
+    if (s.ml_prediction) {
+        const p = s.ml_prediction;
+        const dir = p.direction > 0 ? 'BULL' : p.direction < 0 ? 'BEAR' : 'NEUTRAL';
+        document.getElementById('ml-status').textContent = dir;
+        document.getElementById('ml-status').className = 'badge ' + (p.direction > 0 ? 'badge-green' : p.direction < 0 ? 'badge-red' : 'badge-amber');
+        const ph = s.pattern_history || {};
+        document.getElementById('ml-info').innerHTML = `
+            <div class="model-item"><div class="model-name">Direction Prediction</div>
+                <div class="model-stats">
+                    <span>Confidence: <b style="color:var(--cyan)">${p.confidence}%</b></span>
+                    <span>Bull: <b style="color:var(--green)">${p.bull_prob}%</b></span>
+                    <span>Bear: <b style="color:var(--red)">${p.bear_prob}%</b></span>
+                </div>
+            </div>
+            <div class="model-item"><div class="model-name">Quality Score</div>
+                <div class="model-stats"><span>Quality: <b style="color:var(--purple)">${p.quality}%</b></span></div>
+            </div>
+            <div class="model-item"><div class="model-name">Pattern History (${ph.matches || 0} matches)</div>
+                <div class="model-stats">
+                    <span>Win Rate: <b style="color:${(ph.win_rate||0)>50?'var(--green)':'var(--red)'}">${ph.win_rate || 0}%</b></span>
+                    <span>Similarity: <b style="color:var(--cyan)">${ph.avg_similarity || 0}%</b></span>
+                </div>
+            </div>`;
+    }
+}
+
+function addSignal(s) { signals.unshift(s); if (signals.length > 50) signals.pop(); renderSignals(); }
+
+function renderSignals() {
+    const feed = document.getElementById('signal-feed');
+    if (signals.length === 0) {
+        feed.innerHTML = '<div style="color:var(--muted);font-size:11px;text-align:center;padding:14px">Waiting for signals…</div>';
+        return;
+    }
+    feed.innerHTML = signals.map(s => {
+        const isBuy = s.direction > 0;
+        const cls = isBuy ? 'signal-buy' : 'signal-sell';
+        const arrow = isBuy ? '▲' : '▼';
+        const col = isBuy ? 'var(--green)' : 'var(--red)';
+        const star = s.is_hp ? '★' : '';
+        const ts = (s.timestamp || '').split(' ').slice(-1)[0].split('.')[0] || '';
+        return `<div class="signal-item ${cls}">
+            <div class="signal-header">
+                <span class="signal-name" style="color:${col}">${arrow} ${star} ${s.grade || ''} ${isBuy?'BUY':'SELL'}</span>
+                <span class="signal-time">${ts}</span>
+            </div>
+            <div class="signal-meta">
+                <span>${s.setup_name || ''} · ${s.zone_name || ''}</span>
+                <span>ZRS:${(s.zrs||0).toFixed(0)} HP:${s.hp||0}</span>
+            </div>
+            <div class="signal-meta">
+                <span>Entry: $${(s.entry_price||0).toFixed(2)}</span>
+                <span>TP: $${(s.tp1||0).toFixed(2)} · SL: $${(s.sl||0).toFixed(2)}</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+async function loadCandles() {
+    try {
+        const res = await fetch(API + '/api/candles?limit=150');
+        if (!res.ok) return;
+        candles = await res.json();
+        drawChart();
+    } catch(e) {}
+}
+
+function drawChart() {
+    const canvas = document.getElementById('chart-canvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = canvas.clientWidth * dpr;
+    canvas.height = canvas.clientHeight * dpr;
+    ctx.scale(dpr, dpr);
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, W, H);
+
+    if (!candles.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Loading chart data…', W/2, H/2);
+        return;
+    }
+
+    const pad = {t:10, r:70, b:20, l:10};
+    const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+    const prices = candles.flatMap(c => [c.high, c.low]);
+    const minP = Math.min(...prices), maxP = Math.max(...prices);
+    const rangeP = maxP - minP || 1;
+    const barW = Math.max(1, (cw / candles.length) * 0.6);
+    const gap = cw / candles.length;
+    const toY = p => pad.t + ch - ((p - minP) / rangeP) * ch;
+
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 0.5;
+    ctx.textAlign = 'left';
+    for (let i = 0; i <= 5; i++) {
+        const p = minP + (rangeP / 5) * i;
+        const y = toY(p);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px monospace';
+        ctx.fillText('$' + p.toFixed(2), W - pad.r + 4, y + 3);
+    }
+
+    candles.forEach((c, i) => {
+        const x = pad.l + i * gap + gap / 2;
+        const bull = c.close >= c.open;
+        ctx.strokeStyle = ctx.fillStyle = bull ? '#00e676' : '#ff1744';
+        ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
+        const top = toY(Math.max(c.open, c.close));
+        const bot = toY(Math.min(c.open, c.close));
+        ctx.fillRect(x - barW/2, top, barW, Math.max(1, bot - top));
+    });
+
+    document.getElementById('chart-title').textContent = `${candles.length} bars · $${candles[candles.length-1].close.toFixed(2)}`;
+}
+
+async function applyConfig() {
+    const body = { symbol: document.getElementById('cfg-symbol').value, timeframe: document.getElementById('cfg-tf').value, zrs_thresh: parseInt(document.getElementById('cfg-zrs').value) };
+    const res = await fetch(API + '/api/config', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const r = await res.json();
+    showToast('Config updated: ' + r.symbol + ' ' + r.timeframe);
+    setTimeout(() => location.reload(), 1500);
+}
+
+async function retrainML() {
+    showToast('Retraining ML model…');
+    const res = await fetch(API + '/api/ml/retrain', { method: 'POST' });
+    const r = await res.json();
+    showToast(r.status === 'trained' ? 'ML trained: ' + r.cv_accuracy + '%' : r.status);
+}
+
+async function toggleAuto() {
+    autoTradeEnabled = !autoTradeEnabled;
+    await fetch(API + '/api/config', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({auto_trade: autoTradeEnabled}) });
+    document.getElementById('auto-switch').classList.toggle('on', autoTradeEnabled);
+    showToast('Auto-trade: ' + (autoTradeEnabled ? 'ENABLED' : 'DISABLED'));
+}
+
+async function placeOrder(side) {
+    const sym = document.getElementById('ord-sym').value;
+    const qty = parseFloat(document.getElementById('ord-qty').value);
+    if (!sym || !qty) { showToast('Invalid order'); return; }
+    if (!confirm(`Place ${side.toUpperCase()} order: ${qty} ${sym}?`)) return;
+    const res = await fetch(API + '/api/order', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({symbol: sym, side, qty}) });
+    const r = await res.json();
+    showToast('Order: ' + (r.status || 'failed'));
+}
+
+async function closePosition(sym) {
+    if (!confirm(`Close position ${sym}?`)) return;
+    const res = await fetch(API + '/api/close/' + encodeURIComponent(sym), { method: 'POST' });
+    const r = await res.json();
+    showToast('Close: ' + (r.status || 'failed'));
+}
+
+async function checkHealth() {
+    try {
+        const res = await fetch(API + '/api/health');
+        const h = await res.json();
+        document.getElementById('health-status').textContent = h.status === 'running' ? 'ALL OK' : 'DOWN';
+        document.getElementById('health-status').className = 'badge ' + (h.status === 'running' ? 'badge-green' : 'badge-red');
+        document.getElementById('health-grid').innerHTML = [
+            ['Bars', h.bars_loaded || 0],
+            ['Signals', h.total_signals || 0],
+            ['HP Signals', h.hp_signals || 0],
+            ['ML', h.ml_trained ? 'Trained' : 'Pending'],
+            ['Broker', h.broker_connected ? 'Connected' : 'Offline'],
+            ['Symbol', h.symbol || '—'],
+        ].map(([k,v]) => `<div class="health-item"><span class="health-label">${k}</span><span class="health-val">${v}</span></div>`).join('');
+    } catch(e) { document.getElementById('health-status').textContent = 'OFFLINE'; }
+}
+
+async function init() {
+    await checkHealth();
+    await loadCandles();
+    try {
+        const res = await fetch(API + '/api/signals?limit=20');
+        signals = await res.json();
+        renderSignals();
+    } catch(e) {}
+    try {
+        const res = await fetch(API + '/api/state');
+        updateState(await res.json());
+    } catch(e) {}
+    connectWS();
+    setInterval(checkHealth, 30000);
+    setInterval(loadCandles, 30000);
+}
+init();
+</script>
+</body>
+</html>
